@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>세계 인구 피라미드 탐험대 (2025) - 전 세계 196개국</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 태블릿 더블탭 확대 방지 및 부드러운 터치 반응 */
+        * {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 막대 그래프 부드러운 애니메이션 */
+        .bar-transition {
+            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* 스크롤바 디자인 */
+        .custom-scroll {
+            -webkit-overflow-scrolling: touch;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        /* 가로 스크롤 숨김 (대륙 탭용) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col select-none">
+
+    <!-- 상단 고정 영역 (헤더 + 나라 선택 바를 하나로 묶어 화면 크기에 관계없이 겹침 방지) -->
+    <div class="sticky top-0 z-30">
+        <!-- 상단 헤더 (태블릿 터치 최적화) -->
+        <header class="bg-white border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+                <!-- 로고 및 제목 -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center text-white text-xl shadow-sm shrink-0">
+                        🌍
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight flex items-center gap-1.5 flex-wrap">
+                            <span>세계 인구 피라미드 탐험대</span>
+                            <span class="text-[11px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full whitespace-nowrap">2025 · 196개국</span>
+                        </h1>
+                        <p class="text-[11px] sm:text-xs text-slate-500 hidden sm:block">초등 6학년 사회 · 막대를 톡 터치하면 나이별 비율을 자세히 볼 수 있어요</p>
+                    </div>
+                </div>
+
+                <!-- 상단 기능 버튼 (터치 타겟 최소 44px 확보) -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="btn-toggle-compare" class="min-h-[42px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 active:scale-95 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                        <span>⚖️</span>
+                        <span id="compare-btn-text">두 나라 비교</span>
+                    </button>
+                    <button id="btn-open-guide" class="min-h-[42px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 bg-white text-slate-700 active:scale-95 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                        <span>📖</span>
+                        <span class="hidden sm:inline">읽는 법</span>
+                    </button>
+                    <button id="btn-open-quiz" class="min-h-[42px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-amber-950 active:scale-95 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                        <span>🧩</span>
+                        <span>퀴즈</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 상단 나라 선택 컨트롤 바 (태블릿에서 넓은 차트 화면을 확보하기 위해 서랍형 선택기 연결) -->
+        <div class="bg-white/95 backdrop-blur-sm border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                <!-- 현재 선택된 나라 버튼 (터치하면 196개국 선택 서랍 열림) -->
+                <div id="picker-bar-slots" class="flex items-center gap-2 flex-1 min-w-0">
+                    <!-- JS로 렌더링 -->
+                </div>
+
+                <!-- 빠른 추천 비교 칩 (가로 스크롤 가능) -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 shrink-0">
+                    <span class="text-[11px] font-bold text-slate-400 shrink-0 mr-0.5">추천 비교:</span>
+                    <button onclick="quickCompare('KOR', 'NGA')" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 active:scale-95 transition cursor-pointer">
+                        🇰🇷한국 vs 🇳🇬나이지리아
+                    </button>
+                    <button onclick="quickCompare('KOR', 'JPN')" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 active:scale-95 transition cursor-pointer">
+                        🇰🇷한국 vs 🇯🇵일본
+                    </button>
+                    <button onclick="quickCompare('KOR', 'USA')" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 active:scale-95 transition cursor-pointer">
+                        🇰🇷한국 vs 🇺🇸미국
+                    </button>
+                    <button onclick="quickCompare('KOR', 'QAT')" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 active:scale-95 transition cursor-pointer">
+                        🇰🇷한국 vs 🇶🇦카타르
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 메인 컨텐츠 영역 (태블릿 전체 너비 활용) -->
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 flex-1 flex flex-col gap-4">
+        <!-- 차트 컨테이너 (단일 모드: 1열 / 비교 모드: 태블릿 가로·PC에서 2열 나란히) -->
+        <div id="charts-wrapper" class="grid grid-cols-1 gap-4 sm:gap-5">
+            <!-- JS로 렌더링 -->
+        </div>
+
+        <!-- 데이터 안내 푸터 -->
+        <footer class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 text-xs text-slate-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div>
+                <span class="font-bold text-slate-700">📊 데이터 안내:</span>
+                UN 세계인구전망(World Population Prospects) 2025년 추계 지표를 바탕으로 전 세계 196개국 및 전 세계 평균의 5세 단위 인구 피라미드를 초등학생 눈높이에 맞게 구성했습니다.
+            </div>
+            <div class="shrink-0 text-indigo-600 font-semibold">
+                💡 막대를 손가락으로 톡 터치해 보세요!
+            </div>
+        </footer>
+    </main>
+
+    <!-- 전 세계 196개국 선택 서랍 (태블릿 터치 최적화 Drawer / Modal) -->
+    <div id="country-drawer-backdrop" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex justify-end sm:items-center sm:justify-center sm:p-4">
+        <div id="country-drawer" class="bg-white w-full sm:max-w-3xl h-[92vh] sm:h-[86vh] mt-auto sm:mt-0 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            <!-- 서랍 헤더 -->
+            <div class="shrink-0 px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70">
+                <div class="min-w-0">
+                    <h2 id="drawer-title" class="text-lg font-extrabold text-slate-900 flex items-center gap-2 truncate">
+                        <span>🗺️</span> 나라 선택하기
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">전 세계 196개국과 세계 평균 중에서 골라보세요</p>
+                </div>
+                <button onclick="closeCountryDrawer()" class="shrink-0 w-10 h-10 rounded-full bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 font-bold text-lg active:scale-95 transition cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- 검색, 정렬, 대륙 필터 영역 -->
+            <div class="shrink-0 px-5 py-3 border-b border-slate-100 space-y-2.5 bg-white">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <!-- 검색창 -->
+                    <div class="relative flex-1 min-w-0">
+                        <input type="text" id="search-input" placeholder="나라 이름 검색 (예: 대한민국, 브라질, 이집트...)"
+                            class="w-full min-h-[44px] pl-10 pr-10 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white transition">
+                        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base leading-none">🔍</span>
+                        <button id="btn-clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center cursor-pointer">✕</button>
+                    </div>
+                    <!-- 정렬 선택 -->
+                    <select id="sort-select" class="shrink-0 min-h-[44px] px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+                        <option value="pop_desc">정렬: 인구 많은 순</option>
+                        <option value="name_asc">정렬: 가나다 순</option>
+                        <option value="young_desc">정렬: 젊은 나라 순 (유소년↑)</option>
+                        <option value="old_desc">정렬: 고령화 순 (어르신↑)</option>
+                    </select>
+                </div>
+
+                <!-- 대륙별 필터 탭 -->
+                <div id="continent-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <!-- JS로 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 국가 그리드 리스트 (태블릿 가로/PC에서 2열로 쾌적하게 배치, 글자 겹침 방지) -->
+            <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-4 bg-slate-50/50">
+                <div class="flex items-center justify-between gap-2 mb-2.5 px-1">
+                    <span id="drawer-result-count" class="text-xs font-bold text-slate-500">총 197개</span>
+                    <span class="text-[11px] text-slate-400">카드를 터치하면 바로 적용돼요</span>
+                </div>
+                <div id="country-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <!-- JS로 렌더링 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 1: 인구 피라미드 읽는 법 가이드 -->
+    <div id="modal-guide" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl border border-slate-200 p-5 sm:p-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <span>📖</span> 인구 피라미드, 어떻게 읽나요?
+                </h2>
+                <button onclick="closeModal('modal-guide')" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="py-4 space-y-4 text-sm text-slate-700 leading-relaxed">
+                <p class="bg-indigo-50 p-3.5 rounded-2xl text-indigo-900">
+                    <strong>인구 피라미드</strong>는 한 나라의 인구를 <strong>성별(왼쪽: 남자, 오른쪽: 여자)</strong>과 <strong>나이(아래: 어린이, 위: 어르신)</strong>로 나누어 막대그래프로 나타낸 그림이에요.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+                        <div class="text-2xl mb-1">🔺</div>
+                        <h3 class="font-extrabold text-emerald-900 mb-1">피라미드형 (성장형)</h3>
+                        <p class="text-xs text-emerald-800">아래쪽이 넓고 위쪽이 좁아요. <strong>태어나는 아기가 많아</strong> 앞으로 인구가 빠르게 늘어나는 나라예요. (예: 나이지리아, 니제르)</p>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5">
+                        <div class="text-2xl mb-1">🔔</div>
+                        <h3 class="font-extrabold text-sky-900 mb-1">종형 (정체형)</h3>
+                        <p class="text-xs text-sky-800">종 모양처럼 아래부터 중간까지 너비가 비슷해요. <strong>인구 변화가 적고 안정적인</strong> 나라예요. (예: 미국, 프랑스)</p>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5">
+                        <div class="text-2xl mb-1">🏺</div>
+                        <h3 class="font-extrabold text-rose-900 mb-1">항아리·방추형 (감소형)</h3>
+                        <p class="text-xs text-rose-800">아래쪽이 좁고 가운데·위쪽이 볼록해요. <strong>저출산과 고령화</strong>가 진행되고 있어요. (예: 대한민국, 일본)</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+                    <h3 class="font-bold text-slate-800 mb-2">📌 꼭 알아두면 좋은 3가지 나이 구간</h3>
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• <span class="font-bold text-emerald-700">유소년층 (0~14세):</span> 어린이와 청소년들이에요. <span class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold text-[11px]">★ 초6</span> 표시는 여러분의 나이대(10~14세)예요!</li>
+                        <li>• <span class="font-bold text-indigo-700">생산가능인구 (15~64세):</span> 주로 일을 하며 나라의 경제를 이끌어가는 연령대예요.</li>
+                        <li>• <span class="font-bold text-rose-700">노년층 (65세 이상):</span> 어르신들이에요. 전체 인구의 <strong>7% 이상은 고령화사회, 14% 이상은 고령사회, 20% 이상은 초고령사회</strong>라고 해요.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex justify-end">
+                <button onclick="closeModal('modal-guide')" class="min-h-[44px] px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition cursor-pointer">
+                    이해했어요!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 2: 초6 사회 미니 퀴즈 -->
+    <div id="modal-quiz" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 p-5 sm:p-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <span>🧩</span> 인구 피라미드 미니 퀴즈
+                </h2>
+                <button onclick="closeModal('modal-quiz')" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="quiz-body" class="py-4">
+                <!-- JS로 퀴즈 렌더링 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. 상수 및 전 세계 197개 지역(세계 평균 + 196개국) 2025년 인구 데이터
+           ========================================================================== */
+        const AGE_GROUPS = [
+            "0-4세", "5-9세", "10-14세", "15-19세", "20-24세", "25-29세",
+            "30-34세", "35-39세", "40-44세", "45-49세", "50-54세", "55-59세",
+            "60-64세", "65-69세", "70-74세", "75-79세", "80-84세", "85세+"
+        ];
+
+        const CONTINENTS = ["전체", "아시아", "유럽", "아프리카", "북아메리카", "남아메리카", "오세아니아", "세계"];
+
+        // 주요 국가 상세 18구간 데이터 (UN 2025 추계 정밀 반영)
+        const DETAILED_CURVES = {
+            WLD: {
+                m: [4.1,4.2,4.2,4.0,3.8,3.7,3.7,3.6,3.3,3.0,2.8,2.5,2.1,1.7,1.3,0.9,0.5,0.4],
+                f: [3.9,4.0,3.9,3.8,3.6,3.5,3.5,3.5,3.2,3.0,2.8,2.6,2.2,1.9,1.5,1.1,0.7,0.7],
+                fact: "전 세계 평균으로 보면 어린아이부터 어르신까지 비교적 고르게 분포하고 있으며, 서서히 고령화가 진행 중이에요."
+            },
+            KOR: {
+                m: [1.2,1.6,2.2,2.3,2.6,3.4,3.7,3.4,3.9,3.8,4.4,4.2,4.1,3.5,2.4,1.7,1.1,0.7],
+                f: [1.1,1.5,2.1,2.2,2.4,3.1,3.3,3.2,3.7,3.7,4.3,4.2,4.2,3.8,2.8,2.1,1.7,1.6],
+                fact: "우리나라는 2025년 기준 65세 이상 어르신 비율이 20%를 넘어 '초고령사회'에 들어섰고, 0~9세 어린이 비율이 세계에서 가장 낮은 편이에요."
+            },
+            JPN: {
+                m: [1.5,1.8,2.0,2.2,2.4,2.6,2.6,2.8,3.0,3.4,4.0,3.6,3.1,3.0,3.2,3.0,2.0,1.7],
+                f: [1.5,1.7,1.9,2.1,2.3,2.5,2.5,2.7,2.9,3.3,3.9,3.6,3.2,3.2,3.6,3.6,2.8,3.6],
+                fact: "일본은 세계에서 고령화 비율이 가장 높은 나라 중 하나로, 10명 중 약 3명이 65세 이상 어르신이에요."
+            },
+            CHN: {
+                m: [1.7,2.6,3.1,3.0,2.9,3.1,3.6,4.1,3.5,3.3,4.1,4.2,3.4,2.7,2.3,1.4,0.8,0.6],
+                f: [1.5,2.4,2.7,2.6,2.5,2.8,3.4,3.9,3.4,3.2,4.0,4.2,3.5,2.8,2.5,1.6,1.0,0.9],
+                fact: "오랫동안 세계 인구 1위였지만 최근 출생아 수가 크게 줄면서 0~4세 막대가 눈에 띄게 좁아졌어요."
+            },
+            IND: {
+                m: [4.1,4.2,4.5,4.6,4.6,4.5,4.3,4.0,3.6,3.1,2.7,2.3,1.9,1.5,1.0,0.6,0.3,0.2],
+                f: [3.8,3.9,4.1,4.2,4.2,4.1,4.0,3.7,3.4,3.0,2.6,2.3,1.9,1.5,1.1,0.7,0.4,0.3],
+                fact: "현재 세계에서 인구가 가장 많은 나라예요! 10대~30대 젊은 층이 매우 두꺼워 앞으로의 경제 성장이 기대돼요."
+            },
+            USA: {
+                m: [2.8,2.9,3.1,3.2,3.3,3.3,3.5,3.4,3.3,3.0,3.0,3.0,3.1,2.7,2.2,1.6,1.0,0.8],
+                f: [2.7,2.8,3.0,3.1,3.2,3.2,3.4,3.3,3.2,3.0,3.0,3.1,3.2,3.0,2.5,2.0,1.3,1.4],
+                fact: "세계 인구 3위이자 선진국 중에서는 비교적 젊은 편이에요. 0세부터 64세까지 막대 길이가 아주 고르게 유지돼요."
+            },
+            NGA: {
+                m: [7.9,7.2,6.4,5.6,4.8,4.0,3.4,2.8,2.3,1.8,1.4,1.1,0.8,0.5,0.3,0.2,0.1,0.05],
+                f: [7.6,6.9,6.1,5.4,4.6,3.9,3.3,2.8,2.3,1.8,1.4,1.1,0.8,0.6,0.4,0.2,0.1,0.05],
+                fact: "아프리카에서 인구가 가장 많은 나라예요! 전체 인구의 절반 가까이가 18세 이하로, 교과서에 나오는 완벽한 피라미드 모양이에요."
+            },
+            NER: {
+                m: [9.4,8.2,6.9,5.6,4.5,3.6,2.9,2.3,1.8,1.4,1.1,0.8,0.6,0.4,0.25,0.12,0.05,0.02],
+                f: [9.1,7.9,6.7,5.5,4.4,3.6,2.9,2.4,1.9,1.5,1.1,0.9,0.6,0.45,0.28,0.15,0.06,0.03],
+                fact: "세계에서 평균 나이가 가장 어린 나라예요! 전체 인구의 절반 가까이(약 47%)가 0~14세 어린이에요."
+            },
+            QAT: {
+                m: [2.6,2.5,2.4,2.4,4.8,8.5,11.2,10.8,9.2,6.8,4.6,2.9,1.6,0.8,0.35,0.15,0.06,0.04],
+                f: [2.5,2.4,2.3,2.2,2.4,3.0,3.4,3.1,2.4,1.8,1.2,0.8,0.5,0.3,0.15,0.08,0.04,0.03],
+                fact: "외국에서 온 남성 근로자가 매우 많아 25~49세 남성 쪽 막대가 크게 튀어나온 독특한 비대칭 모양이에요!"
+            },
+            ARE: {
+                m: [2.4,2.4,2.3,2.5,4.6,7.6,10.2,9.8,8.4,6.4,4.5,3.0,1.8,0.9,0.4,0.18,0.08,0.04],
+                f: [2.3,2.3,2.2,2.2,2.7,3.5,4.0,3.7,3.0,2.2,1.6,1.1,0.7,0.4,0.2,0.1,0.05,0.05],
+                fact: "두바이와 아부다비가 있는 나라예요. 일하러 온 외국인 남성 비중이 높아 25~49세 남성 막대가 훨씬 길어요."
+            },
+            SAU: {
+                m: [3.9,4.0,3.9,3.7,4.0,5.5,7.2,7.5,6.8,5.2,3.6,2.4,1.5,0.9,0.5,0.3,0.1,0.1],
+                f: [3.7,3.9,3.8,3.5,3.4,3.6,3.8,3.6,3.1,2.4,1.8,1.3,0.9,0.6,0.4,0.2,0.1,0.1],
+                fact: "일하러 온 외국인 남성 근로자가 많아서 25~49세 남성 쪽 막대가 유난히 길게 튀어나와 있는 것이 특징이에요!"
+            },
+            DEU: {
+                m: [2.2,2.4,2.3,2.4,2.7,3.0,3.3,3.4,3.3,3.1,3.4,4.1,4.1,3.3,2.5,1.8,1.3,1.2],
+                f: [2.1,2.3,2.2,2.2,2.5,2.7,3.0,3.2,3.1,3.0,3.4,4.1,4.1,3.5,2.8,2.2,1.9,2.3],
+                fact: "유럽에서 인구가 가장 많은 나라 중 하나로, 50~64세 인구가 가장 많고 어르신 비율이 22%가 넘어요."
+            },
+            FRA: {
+                m: [2.6,2.8,3.0,3.1,3.0,2.8,2.9,3.0,3.1,3.1,3.3,3.2,3.1,2.9,2.6,2.1,1.2,1.2],
+                f: [2.5,2.7,2.9,2.9,2.9,2.8,2.9,3.1,3.2,3.2,3.4,3.4,3.4,3.2,3.1,2.6,1.7,2.4],
+                fact: "유럽 나라 중에서는 출산 정책이 잘 되어 있어 어린이와 청소년 비율이 독일·이탈리아보다 조금 더 넓어요."
+            },
+            ITA: {
+                m: [1.7,2.0,2.3,2.5,2.5,2.6,2.8,2.9,3.1,3.6,4.1,4.2,3.7,3.2,2.7,2.3,1.6,1.5],
+                f: [1.6,1.9,2.2,2.3,2.3,2.4,2.6,2.8,3.1,3.6,4.1,4.3,3.9,3.5,3.1,2.8,2.3,2.9],
+                fact: "유럽에서 평균 나이가 가장 높은 나라 중 하나예요. 일본, 대한민국과 함께 대표적인 초고령사회로 꼽혀요."
+            },
+            EGY: {
+                m: [5.4,5.6,5.7,5.0,4.4,4.0,3.8,3.6,3.2,2.6,2.1,1.8,1.4,1.0,0.6,0.3,0.15,0.05],
+                f: [5.1,5.3,5.4,4.7,4.2,3.8,3.6,3.4,3.1,2.6,2.1,1.8,1.4,1.0,0.7,0.4,0.2,0.1],
+                fact: "피라미드의 나라 이집트는 인구 그래프도 진짜 피라미드 모양이에요! 0~14세 어린이 비율이 30%가 넘어요."
+            }
+        };
+
+        /*
+         * 전 세계 197개 지역 압축 데이터 (2025 UN WPP 추계)
+         * 형식: [코드, 한국어명, 영어명, 국기, 대륙, 총인구(백만명), 중위연령, 유소년(0-14%), 노년(65+%), 남성비율(%), 특수유형]
+         * 특수유형: 'g' = 중동/걸프 남성근로자 비대칭형
+         */
+        const COMPACT_COUNTRIES = [
+            // 세계 평균
+            ["WLD","전 세계","World","🌍","세계",8231.6,30.9,24.3,10.5,50.3,""],
+
+            // 아시아 (49개국)
+            ["KOR","대한민국","South Korea","🇰🇷","아시아",51.7,46.7,10.6,20.3,49.9,""],
+            ["PRK","북한","North Korea","🇰🇵","아시아",26.5,36.4,19.1,12.5,49.5,""],
+            ["JPN","일본","Japan","🇯🇵","아시아",123.1,49.8,11.1,29.8,48.7,""],
+            ["CHN","중국","China","🇨🇳","아시아",1416.1,40.1,15.6,15.4,50.9,""],
+            ["TWN","대만","Taiwan","🇹🇼","아시아",23.1,44.8,11.6,20.1,49.5,""],
+            ["MNG","몽골","Mongolia","🇲🇳","아시아",3.52,27.5,31.2,5.3,49.6,""],
+            ["IND","인도","India","🇮🇳","아시아",1463.9,28.8,24.4,7.4,51.5,""],
+            ["IDN","인도네시아","Indonesia","🇮🇩","아시아",285.7,30.4,24.2,7.5,50.3,""],
+            ["PAK","파키스탄","Pakistan","🇵🇰","아시아",255.2,20.8,36.2,4.3,50.4,""],
+            ["BGD","방글라데시","Bangladesh","🇧🇩","아시아",175.7,26.1,25.8,6.4,49.6,""],
+            ["PHL","필리핀","Philippines","🇵🇭","아시아",116.8,26.1,29.3,5.8,50.7,""],
+            ["VNM","베트남","Vietnam","🇻🇳","아시아",101.6,33.4,22.1,9.9,49.4,""],
+            ["IRN","이란","Iran","🇮🇷","아시아",92.4,34.0,22.9,8.4,50.5,""],
+            ["TUR","튀르키예","Turkey","🇹🇷","아시아",87.7,33.5,21.5,10.6,50.1,""],
+            ["THA","태국","Thailand","🇹🇭","아시아",71.6,40.6,14.8,16.8,48.6,""],
+            ["MMR","미얀마","Myanmar","🇲🇲","아시아",54.9,30.2,24.4,7.3,49.5,""],
+            ["IRQ","이라크","Iraq","🇮🇶","아시아",47.0,20.6,36.5,3.5,50.2,""],
+            ["AFG","아프가니스탄","Afghanistan","🇦🇫","아시아",43.8,17.2,42.5,2.4,50.5,""],
+            ["UZB","우즈베키스탄","Uzbekistan","🇺🇿","아시아",37.1,27.8,30.1,5.7,50.1,""],
+            ["YEM","예멘","Yemen","🇾🇪","아시아",41.8,18.7,40.2,2.7,50.6,""],
+            ["MYS","말레이시아","Malaysia","🇲🇾","아시아",36.0,31.4,22.4,8.2,51.6,""],
+            ["SAU","사우디아라비아","Saudi Arabia","🇸🇦","아시아",34.5,29.6,24.1,3.2,61.0,"g"],
+            ["NPL","네팔","Nepal","🇳🇵","아시아",29.6,25.2,27.6,6.6,48.2,""],
+            ["SYR","시리아","Syria","🇸🇾","아시아",25.6,23.2,30.8,5.1,50.1,""],
+            ["LKA","스리랑카","Sri Lanka","🇱🇰","아시아",23.2,33.6,22.2,12.5,48.2,""],
+            ["KAZ","카자흐스탄","Kazakhstan","🇰🇿","아시아",20.8,29.9,29.5,8.8,48.7,""],
+            ["KHM","캄보디아","Cambodia","🇰🇭","아시아",17.8,26.4,28.8,6.2,49.4,""],
+            ["JOR","요르단","Jordan","🇯🇴","아시아",11.5,24.7,31.5,4.2,51.4,""],
+            ["ARE","아랍에미리트","United Arab Emirates","🇦🇪","아시아",11.3,31.7,14.8,2.1,64.2,"g"],
+            ["TJK","타지키스탄","Tajikistan","🇹🇯","아시아",10.8,22.1,35.6,3.7,50.4,""],
+            ["AZE","아제르바이잔","Azerbaijan","🇦🇿","아시아",10.4,33.1,22.1,8.9,49.8,""],
+            ["ISR","이스라엘","Israel","🇮🇱","아시아",9.52,29.2,27.4,12.4,49.9,""],
+            ["LAO","라오스","Laos","🇱🇦","아시아",7.87,25.0,30.2,4.8,50.3,""],
+            ["TKM","투르크메니스탄","Turkmenistan","🇹🇲","아시아",7.62,26.8,30.5,5.4,49.4,""],
+            ["KGZ","키르기스스탄","Kyrgyzstan","🇰🇬","아시아",7.30,25.2,33.2,5.3,49.4,""],
+            ["SGP","싱가포르","Singapore","🇸🇬","아시아",5.87,35.7,12.3,17.2,52.2,""],
+            ["LBN","레바논","Lebanon","🇱🇧","아시아",5.85,29.0,26.5,9.5,49.2,""],
+            ["PSE","팔레스타인","Palestine","🇵🇸","아시아",5.59,20.2,37.8,3.6,50.1,""],
+            ["OMN","오만","Oman","🇴🇲","아시아",5.49,29.4,24.2,3.1,61.5,"g"],
+            ["KWT","쿠웨이트","Kuwait","🇰🇼","아시아",5.03,35.3,19.4,3.4,61.2,"g"],
+            ["GEO","조지아","Georgia","🇬🇪","아시아",3.81,37.2,20.3,16.2,47.3,""],
+            ["QAT","카타르","Qatar","🇶🇦","아시아",3.12,33.8,14.7,2.0,71.2,"g"],
+            ["ARM","아르메니아","Armenia","🇦🇲","아시아",2.95,36.2,19.6,14.5,45.5,""],
+            ["BHR","바레인","Bahrain","🇧🇭","아시아",1.64,33.4,19.6,4.0,62.4,"g"],
+            ["TLS","동티모르","Timor-Leste","🇹🇱","아시아",1.42,21.4,34.2,4.6,50.6,""],
+            ["CYP","키프로스","Cyprus","🇨🇾","아시아",1.37,38.4,15.8,16.5,50.2,""],
+            ["BTN","부탄","Bhutan","🇧🇹","아시아",0.80,30.6,21.5,6.8,53.1,""],
+            ["MDV","몰디브","Maldives","🇲🇻","아시아",0.53,32.2,21.1,5.2,57.5,""],
+            ["BRN","브루나이","Brunei","🇧🇳","아시아",0.47,32.7,21.5,7.3,52.0,""],
+
+            // 유럽 (44개국)
+            ["RUS","러시아","Russia","🇷🇺","유럽",144.0,40.3,17.2,17.1,46.4,""],
+            ["DEU","독일","Germany","🇩🇪","유럽",84.1,45.5,13.9,23.2,49.3,""],
+            ["GBR","영국","United Kingdom","🇬🇧","유럽",69.5,40.6,17.0,19.6,49.4,""],
+            ["FRA","프랑스","France","🇫🇷","유럽",66.6,42.6,16.9,22.1,48.4,""],
+            ["ITA","이탈리아","Italy","🇮🇹","유럽",59.1,48.2,12.1,24.9,48.8,""],
+            ["ESP","스페인","Spain","🇪🇸","유럽",47.9,46.4,13.1,21.1,49.1,""],
+            ["UKR","우크라이나","Ukraine","🇺🇦","유럽",38.9,42.2,14.6,20.8,45.8,""],
+            ["POL","폴란드","Poland","🇵🇱","유럽",38.1,42.7,14.6,20.7,48.4,""],
+            ["ROU","루마니아","Romania","🇷🇴","유럽",18.9,43.0,15.8,20.2,48.5,""],
+            ["NLD","네덜란드","Netherlands","🇳🇱","유럽",18.3,41.8,15.2,20.8,49.7,""],
+            ["BEL","벨기에","Belgium","🇧🇪","유럽",11.8,41.8,16.4,20.4,49.4,""],
+            ["CZE","체코","Czechia","🇨🇿","유럽",10.6,43.8,15.6,21.1,49.0,""],
+            ["SWE","스웨덴","Sweden","🇸🇪","유럽",10.65,40.9,17.0,20.6,50.3,""],
+            ["PRT","포르투갈","Portugal","🇵🇹","유럽",10.4,47.0,12.7,24.6,47.6,""],
+            ["GRC","그리스","Greece","🇬🇷","유럽",9.94,46.6,13.2,23.8,48.9,""],
+            ["HUN","헝가리","Hungary","🇭🇺","유럽",9.63,43.9,14.3,21.2,48.0,""],
+            ["AUT","오스트리아","Austria","🇦🇹","유럽",9.11,43.6,14.4,20.6,49.3,""],
+            ["BLR","벨라루스","Belarus","🇧🇾","유럽",9.00,41.3,16.6,17.9,46.1,""],
+            ["CHE","스위스","Switzerland","🇨🇭","유럽",8.97,43.1,14.8,20.0,49.6,""],
+            ["SRB","세르비아","Serbia","🇷🇸","유럽",6.69,43.9,14.3,22.2,48.6,""],
+            ["BGR","불가리아","Bulgaria","🇧🇬","유럽",6.71,45.2,14.0,22.8,48.3,""],
+            ["DNK","덴마크","Denmark","🇩🇰","유럽",6.00,41.6,16.1,20.8,49.7,""],
+            ["FIN","핀란드","Finland","🇫🇮","유럽",5.62,43.3,14.8,23.9,49.5,""],
+            ["NOR","노르웨이","Norway","🇳🇴","유럽",5.62,40.4,16.3,19.1,50.4,""],
+            ["SVK","슬로바키아","Slovakia","🇸🇰","유럽",5.47,42.3,15.9,18.9,48.8,""],
+            ["IRL","아일랜드","Ireland","🇮🇪","유럽",5.31,39.4,18.7,15.8,49.5,""],
+            ["HRV","크로아티아","Croatia","🇭🇷","유럽",3.85,44.7,14.1,23.1,48.3,""],
+            ["BIH","보스니아 헤르체고비나","Bosnia & Herzegovina","🇧🇦","유럽",3.14,44.5,14.2,19.6,49.1,""],
+            ["MDA","몰도바","Moldova","🇲🇩","유럽",3.00,38.8,17.6,15.4,47.2,""],
+            ["LTU","리투아니아","Lithuania","🇱🇹","유럽",2.83,44.1,14.8,21.2,46.8,""],
+            ["ALB","알바니아","Albania","🇦🇱","유럽",2.77,39.2,15.8,17.5,49.7,""],
+            ["SVN","슬로베니아","Slovenia","🇸🇮","유럽",2.12,44.5,14.7,22.1,50.1,""],
+            ["LVA","라트비아","Latvia","🇱🇻","유럽",1.85,44.2,15.7,22.0,46.2,""],
+            ["MKD","북마케도니아","North Macedonia","🇲🇰","유럽",1.81,41.1,15.6,16.5,49.7,""],
+            ["EST","에스토니아","Estonia","🇪🇪","유럽",1.34,42.5,16.0,21.0,47.3,""],
+            ["LUX","룩셈부르크","Luxembourg","🇱🇺","유럽",0.68,39.6,15.7,15.4,50.3,""],
+            ["MNE","몬테네그로","Montenegro","🇲🇪","유럽",0.63,39.8,17.5,17.2,49.2,""],
+            ["MLT","몰타","Malta","🇲🇹","유럽",0.55,41.4,13.4,19.9,52.4,""],
+            ["ISL","아이슬란드","Iceland","🇮🇸","유럽",0.40,37.8,18.2,16.2,51.2,""],
+            ["AND","안도라","Andorra","🇦🇩","유럽",0.083,44.2,12.5,16.8,51.0,""],
+            ["LIE","리히텐슈타인","Liechtenstein","🇱🇮","유럽",0.040,44.1,14.3,20.5,49.6,""],
+            ["MCO","모나코","Monaco","🇲🇨","유럽",0.038,54.8,12.1,36.2,48.9,""],
+            ["SMR","산마리노","San Marino","🇸🇲","유럽",0.034,47.8,12.7,22.2,48.7,""],
+            ["VAT","바티칸","Vatican City","🇻🇦","유럽",0.001,56.0,4.0,32.0,68.0,""],
+
+            // 아프리카 (54개국)
+            ["NGA","나이지리아","Nigeria","🇳🇬","아프리카",237.5,18.1,42.1,2.9,50.5,""],
+            ["ETH","에티오피아","Ethiopia","🇪🇹","아프리카",135.5,19.1,39.1,3.3,50.2,""],
+            ["EGY","이집트","Egypt","🇪🇬","아프리카",118.4,24.5,32.5,4.9,50.5,""],
+            ["COD","콩고민주공화국","DR Congo","🇨🇩","아프리카",112.8,15.8,46.4,2.5,49.6,""],
+            ["TZA","탄자니아","Tanzania","🇹🇿","아프리카",70.5,17.5,43.0,3.1,49.4,""],
+            ["ZAF","남아프리카공화국","South Africa","🇿🇦","아프리카",64.7,28.7,26.8,6.2,48.7,""],
+            ["KEN","케냐","Kenya","🇰🇪","아프리카",57.5,19.9,37.2,3.1,49.6,""],
+            ["SDN","수단","Sudan","🇸🇩","아프리카",51.7,18.6,40.4,3.4,49.9,""],
+            ["UGA","우간다","Uganda","🇺🇬","아프리카",51.4,16.9,44.1,2.2,49.5,""],
+            ["DZA","알제리","Algeria","🇩🇿","아프리카",47.4,28.7,30.2,6.8,50.9,""],
+            ["AGO","앙골라","Angola","🇦🇴","아프리카",39.0,16.6,44.6,2.6,49.4,""],
+            ["MAR","모로코","Morocco","🇲🇦","아프리카",38.4,30.2,25.5,8.6,50.2,""],
+            ["MOZ","모잠비크","Mozambique","🇲🇿","아프리카",35.6,16.9,43.5,2.7,49.1,""],
+            ["GHA","가나","Ghana","🇬🇭","아프리카",35.1,21.2,36.2,3.8,49.7,""],
+            ["MDG","마다가스카르","Madagascar","🇲🇬","아프리카",32.7,19.4,39.1,3.4,50.1,""],
+            ["CIV","코트디부아르","Côte d'Ivoire","🇨🇮","아프리카",32.7,18.4,41.2,2.7,50.4,""],
+            ["CMR","카메룬","Cameroon","🇨🇲","아프리카",29.9,18.2,41.5,2.8,49.8,""],
+            ["NER","니제르","Niger","🇳🇪","아프리카",27.9,15.2,48.2,2.5,50.4,""],
+            ["MLI","말리","Mali","🇲🇱","아프리카",25.2,15.8,46.8,2.4,50.4,""],
+            ["BFA","부르키나파소","Burkina Faso","🇧🇫","아프리카",24.1,17.4,43.2,2.5,49.8,""],
+            ["MWI","말라위","Malawi","🇲🇼","아프리카",22.2,17.7,42.2,2.7,48.7,""],
+            ["ZMB","잠비아","Zambia","🇿🇲","아프리카",21.9,17.9,41.8,2.4,49.4,""],
+            ["TCD","차드","Chad","🇹🇩","아프리카",21.0,15.6,47.2,2.1,50.2,""],
+            ["SOM","소말리아","Somalia","🇸🇴","아프리카",19.7,15.6,47.1,2.6,50.2,""],
+            ["SEN","세네갈","Senegal","🇸🇳","아프리카",18.9,19.1,40.4,3.1,49.4,""],
+            ["ZWE","짐바브웨","Zimbabwe","🇿🇼","아프리카",17.0,18.4,40.5,3.4,47.5,""],
+            ["GIN","기니","Guinea","🇬🇳","아프리카",15.1,18.3,41.1,3.1,49.5,""],
+            ["BEN","베냉","Benin","🇧🇯","아프리카",14.8,18.3,41.4,3.1,50.1,""],
+            ["RWA","르완다","Rwanda","🇷🇼","아프리카",14.6,20.0,37.8,3.4,48.9,""],
+            ["BDI","부룬디","Burundi","🇧🇮","아프리카",14.4,16.5,44.8,2.6,49.6,""],
+            ["TUN","튀니지","Tunisia","🇹🇳","아프리카",12.3,33.2,23.2,10.2,49.3,""],
+            ["SSD","남수단","South Sudan","🇸🇸","아프리카",12.2,18.1,41.5,3.0,49.5,""],
+            ["TGO","토고","Togo","🇹🇬","아프리카",9.72,19.6,39.2,3.1,50.2,""],
+            ["SLE","시에라리온","Sierra Leone","🇸🇱","아프리카",8.82,19.6,38.9,3.2,49.9,""],
+            ["LBY","리비아","Libya","🇱🇾","아프리카",7.46,27.8,27.2,5.3,50.6,""],
+            ["COG","콩고공화국","Congo","🇨🇬","아프리카",6.48,18.7,40.8,2.9,49.9,""],
+            ["LBR","라이베리아","Liberia","🇱🇷","아프리카",5.73,19.3,39.8,3.1,49.7,""],
+            ["CAF","중앙아프리카공화국","Central African Rep.","🇨🇫","아프리카",5.51,14.5,48.8,2.5,49.9,""],
+            ["MRT","모리타니","Mauritania","🇲🇷","아프리카",5.32,17.8,41.9,3.0,49.1,""],
+            ["ERI","에리트레아","Eritrea","🇪🇷","아프리카",3.61,19.2,38.4,3.8,49.3,""],
+            ["NAM","나미비아","Namibia","🇳🇦","아프리카",3.09,21.5,35.6,3.9,48.3,""],
+            ["GMB","감비아","Gambia","🇬🇲","아프리카",2.82,17.8,42.5,2.5,49.6,""],
+            ["GAB","가봉","Gabon","🇬🇦","아프리카",2.59,21.8,35.8,3.8,50.8,""],
+            ["BWA","보츠와나","Botswana","🇧🇼","아프리카",2.56,23.8,32.2,4.1,49.4,""],
+            ["LSO","레소토","Lesotho","🇱🇸","아프리카",2.36,22.4,33.5,4.3,49.2,""],
+            ["GNB","기니비사우","Guinea-Bissau","🇬🇼","아프리카",2.25,19.1,39.8,2.9,49.4,""],
+            ["GNQ","적도기니","Equatorial Guinea","🇬🇶","아프리카",1.94,21.2,37.5,2.7,52.8,""],
+            ["MUS","모리셔스","Mauritius","🇲🇺","아프리카",1.27,37.8,15.6,14.8,49.2,""],
+            ["SWZ","에스와티니","Eswatini","🇸🇿","아프리카",1.26,22.2,34.4,4.0,49.6,""],
+            ["DJI","지부티","Djibouti","🇩🇯","아프리카",1.18,25.0,30.6,4.7,49.7,""],
+            ["COM","코모로","Comoros","🇰🇲","아프리카",0.88,20.8,37.2,4.1,50.2,""],
+            ["CPV","카보베르데","Cabo Verde","🇨🇻","아프리카",0.53,28.6,25.8,6.2,50.2,""],
+            ["STP","상투메 프린시페","São Tomé & Príncipe","🇸🇹","아프리카",0.24,19.5,39.2,3.7,49.9,""],
+            ["SYC","세이셸","Seychelles","🇸🇨","아프리카",0.13,34.2,21.2,9.2,52.4,""],
+
+            // 북아메리카 (23개국)
+            ["USA","미국","United States","🇺🇸","북아메리카",347.3,38.5,17.4,18.4,49.5,""],
+            ["MEX","멕시코","Mexico","🇲🇽","북아메리카",131.9,29.6,23.8,8.7,48.8,""],
+            ["CAN","캐나다","Canada","🇨🇦","북아메리카",40.1,40.6,15.2,20.1,49.7,""],
+            ["GTM","과테말라","Guatemala","🇬🇹","북아메리카",18.7,23.5,31.2,5.3,49.4,""],
+            ["HTI","아이티","Haiti","🇭🇹","북아메리카",11.9,24.2,31.4,4.8,49.5,""],
+            ["DOM","도미니카공화국","Dominican Republic","🇩🇴","북아메리카",11.5,28.8,26.1,7.8,50.0,""],
+            ["HND","온두라스","Honduras","🇭🇳","북아메리카",11.0,24.6,30.2,5.2,50.2,""],
+            ["CUB","쿠바","Cuba","🇨🇺","북아메리카",10.9,42.3,15.1,17.8,49.4,""],
+            ["NIC","니카라과","Nicaragua","🇳🇮","북아메리카",7.01,26.4,28.6,6.1,49.2,""],
+            ["SLV","엘살바도르","El Salvador","🇸🇻","북아메리카",6.37,27.8,25.2,9.1,47.4,""],
+            ["CRI","코스타리카","Costa Rica","🇨🇷","북아메리카",5.15,35.4,19.4,11.9,50.0,""],
+            ["PAN","파나마","Panama","🇵🇦","북아메리카",4.57,30.1,25.4,9.6,49.9,""],
+            ["JAM","자메이카","Jamaica","🇯🇲","북아메리카",2.84,32.5,19.4,9.2,49.5,""],
+            ["TTO","트리니다드 토바고","Trinidad & Tobago","🇹🇹","북아메리카",1.51,37.8,18.2,12.8,49.2,""],
+            ["BLZ","벨리즈","Belize","🇧🇿","북아메리카",0.42,26.6,28.1,5.6,50.2,""],
+            ["BHS","바하마","Bahamas","🇧🇸","북아메리카",0.40,34.8,19.6,9.2,48.1,""],
+            ["BRB","바베이도스","Barbados","🇧🇧","북아메리카",0.28,39.8,16.8,16.8,48.0,""],
+            ["LCA","세인트루시아","Saint Lucia","🇱🇨","북아메리카",0.18,34.4,18.2,11.2,49.2,""],
+            ["GRD","그레나다","Grenada","🇬🇩","북아메리카",0.12,31.9,22.8,10.5,50.1,""],
+            ["VCT","세인트빈센트 그레나딘","St. Vincent & Grenadines","🇻🇨","북아메리카",0.10,34.5,20.8,11.8,50.6,""],
+            ["ATG","앤티가 바부다","Antigua & Barbuda","🇦🇬","북아메리카",0.094,36.8,18.2,11.4,47.8,""],
+            ["DMA","도미니카연방","Dominica","🇩🇲","북아메리카",0.066,36.2,19.2,12.2,50.1,""],
+            ["KNA","세인트키츠 네비스","Saint Kitts & Nevis","🇰🇳","북아메리카",0.047,36.4,19.4,11.2,48.4,""],
+
+            // 남아메리카 (12개국)
+            ["BRA","브라질","Brazil","🇧🇷","남아메리카",212.8,35.5,19.4,11.1,49.1,""],
+            ["COL","콜롬비아","Colombia","🇨🇴","남아메리카",53.4,32.5,20.6,9.8,49.3,""],
+            ["ARG","아르헨티나","Argentina","🇦🇷","남아메리카",45.9,32.9,22.0,12.6,49.5,""],
+            ["PER","페루","Peru","🇵🇪","남아메리카",34.6,30.1,24.8,9.2,49.5,""],
+            ["VEN","베네수엘라","Venezuela","🇻🇪","남아메리카",28.5,29.5,26.8,9.2,49.4,""],
+            ["CHL","칠레","Chile","🇨🇱","남아메리카",19.9,36.8,17.2,14.1,49.6,""],
+            ["ECU","에콰도르","Ecuador","🇪🇨","남아메리카",18.3,29.0,25.2,8.4,49.8,""],
+            ["BOL","볼리비아","Bolivia","🇧🇴","남아메리카",12.6,25.1,29.6,5.8,50.1,""],
+            ["PRY","파라과이","Paraguay","🇵🇾","남아메리카",7.01,27.0,27.8,6.8,50.2,""],
+            ["URY","우루과이","Uruguay","🇺🇾","남아메리카",3.38,36.5,17.6,16.4,48.4,""],
+            ["GUY","가이아나","Guyana","🇬🇾","남아메리카",0.84,26.6,27.2,7.1,49.2,""],
+            ["SUR","수리남","Suriname","🇸🇷","남아메리카",0.64,28.6,25.4,8.0,49.7,""],
+
+            // 오세아니아 (14개국)
+            ["AUS","호주","Australia","🇦🇺","오세아니아",27.0,38.2,17.6,17.7,49.6,""],
+            ["PNG","파푸아뉴기니","Papua New Guinea","🇵🇬","오세아니아",10.8,22.8,34.2,3.4,51.2,""],
+            ["NZL","뉴질랜드","New Zealand","🇳🇿","오세아니아",5.25,38.1,18.2,17.2,49.5,""],
+            ["FJI","피지","Fiji","🇫🇯","오세아니아",0.93,28.1,27.8,6.6,50.2,""],
+            ["SLB","솔로몬제도","Solomon Islands","🇸🇧","오세아니아",0.84,20.2,38.8,3.6,51.0,""],
+            ["VUT","바누아투","Vanuatu","🇻🇺","오세아니아",0.34,20.4,38.2,4.1,50.5,""],
+            ["WSM","사모아","Samoa","🇼🇸","오세아니아",0.22,20.8,37.4,5.4,50.9,""],
+            ["KIR","키리바시","Kiribati","🇰🇮","오세아니아",0.14,23.0,34.8,4.6,48.8,""],
+            ["FSM","미크로네시아","Micronesia","🇫🇲","오세아니아",0.11,24.8,30.2,5.6,50.5,""],
+            ["TON","통가","Tonga","🇹🇴","오세아니아",0.10,21.5,35.6,6.1,49.6,""],
+            ["MHL","마셜제도","Marshall Islands","🇲🇭","오세아니아",0.038,25.6,31.2,5.4,51.0,""],
+            ["PLW","팔라우","Palau","🇵🇼","오세아니아",0.018,38.2,18.4,11.6,51.8,""],
+            ["NRU","나우루","Nauru","🇳🇷","오세아니아",0.012,20.8,37.6,2.8,51.2,""],
+            ["TUV","투발루","Tuvalu","🇹🇻","오세아니아",0.010,24.6,31.8,6.5,51.4,""]
+        ];
+
+        /* ==========================================================================
+           2. 5세 단위 인구 피라미드 곡선 생성기 및 데이터 가공
+           ========================================================================== */
+        function formatPopulationKR(millions) {
+            if (millions >= 100) {
+                const eok = Math.floor(millions / 100);
+                const man = Math.round((millions - eok * 100) * 100);
+                return man > 0 ? `약 ${eok}억 ${man.toLocaleString()}만 명` : `약 ${eok}억 명`;
+            }
+            if (millions >= 1) {
+                return `약 ${Math.round(millions * 100).toLocaleString()}만 명`;
+            }
+            const thousand = Math.round(millions * 1000);
+            if (thousand >= 10) {
+                return `약 ${(thousand / 10).toFixed(1)}만 명`;
+            }
+            return `약 ${Math.max(1, thousand).toLocaleString()}천 명`;
+        }
+
+        // 핵심 인구 지표(유소년%, 노년%, 중위연령, 성비)를 바탕으로 자연스러운 18구간 피라미드 생성
+        function synthesizePyramid(youthPct, seniorPct, medianAge, malePct, special) {
+            const workingPct = Math.max(20, 100 - youthPct - seniorPct);
+
+            // 1) 유소년 3구간 (0-4, 5-9, 10-14)
+            const ySlope = Math.max(-0.22, Math.min(0.22, (youthPct - 24) / 70));
+            const rawY = [1 + ySlope, 1, 1 - ySlope];
+            const sumY = rawY.reduce((a, b) => a + b, 0);
+            const yBins = rawY.map(v => (v / sumY) * youthPct);
+
+            // 2) 생산가능 10구간 (15-19 ~ 60-64)
+            const rawW = [];
+            for (let i = 0; i < 10; i++) {
+                const ageMid = 17.5 + i * 5;
+                let weight;
+                if (medianAge < 24) {
+                    // 젊은 피라미드형: 나이가 들수록 지수적으로 감소
+                    const decay = 0.032 + (24 - medianAge) * 0.0028;
+                    weight = Math.exp(-decay * (ageMid - 15));
+                } else if (medianAge < 34) {
+                    // 과도기 / 완만한 종형
+                    const peak = 22 + (medianAge - 24) * 1.4;
+                    weight = 0.45 + 0.55 * Math.exp(-Math.pow((ageMid - peak) / 26, 2));
+                } else {
+                    // 성숙·항아리·방추형: 중장년층이 두꺼움
+                    const peak = Math.min(54, 34 + (medianAge - 34) * 1.35);
+                    weight = 0.52 + 0.48 * Math.exp(-Math.pow((ageMid - peak) / 24, 2));
+                }
+                rawW.push(weight);
+            }
+            const sumW = rawW.reduce((a, b) => a + b, 0);
+            const wBins = rawW.map(v => (v / sumW) * workingPct);
+
+            // 3) 노년층 5구간 (65-69, 70-74, 75-79, 80-84, 85+)
+            const sDecay = seniorPct >= 18 ? 0.24 : seniorPct >= 10 ? 0.34 : 0.46;
+            const rawS = [0, 1, 2, 3, 4].map(idx => Math.exp(-sDecay * idx));
+            const sumS = rawS.reduce((a, b) => a + b, 0);
+            const sBins = rawS.map(v => (v / sumS) * seniorPct);
+
+            const totalBins = [...yBins, ...wBins, ...sBins];
+
+            // 4) 성별 분리 (연령별 남녀 성비 + 중동 외국인 남성 근로자 특성 반영)
+            const male = [];
+            const female = [];
+            const baseSkew = (malePct - 50) / 100;
+
+            for (let i = 0; i < 18; i++) {
+                let mRatio = 0.505;
+                if (i <= 2) {
+                    mRatio = 0.512; // 출생 시 남아 비율이 약간 높음
+                } else if (i <= 12) {
+                    mRatio = 0.502 + baseSkew * 1.25;
+                    if (special === "g" && i >= 4 && i <= 10) {
+                        // 걸프 지역 20~54세 남성 근로자 집중 구간
+                        const bulge = Math.exp(-Math.pow((i - 6.5) / 2.6, 2));
+                        mRatio = Math.min(0.82, 0.52 + baseSkew * 2.1 * bulge + 0.14 * bulge);
+                    }
+                } else {
+                    // 65세 이상은 여성 평균수명이 길어 여성 비율 점진적 증가
+                    const sStep = i - 13; // 0..4
+                    mRatio = Math.max(0.32, 0.475 - sStep * 0.032 + baseSkew * 0.5);
+                }
+                mRatio = Math.max(0.28, Math.min(0.84, mRatio));
+                male.push(totalBins[i] * mRatio);
+                female.push(totalBins[i] * (1 - mRatio));
+            }
+
+            return { male, female };
+        }
+
+        function determineShape(youth, senior, special) {
+            if (special === "g") return "비대칭형 (근로자 유입)";
+            if (youth >= 34) return "피라미드형 (성장형)";
+            if (youth >= 25 && senior < 9) return "피라미드·종형";
+            if (senior >= 20 && youth <= 14) return "방추형 (초고령화)";
+            if (senior >= 18) return "항아리형 (고령화)";
+            if (youth <= 16) return "항아리형 (감소형)";
+            return "종형 (안정형)";
+        }
+
+        function buildAutoFunFact(name, continent, youth, senior, medianAge, special) {
+            if (special === "g") {
+                return `${name}은(는) 해외에서 일하러 온 남성 근로자가 많아 20~40대 남성 쪽 막대가 크게 튀어나온 독특한 모양을 보여줘요.`;
+            }
+            if (youth >= 40) {
+                return `${continent}의 ${name}은(는) 전체 인구의 ${youth}%가 0~14세 어린이로, 중위연령이 ${medianAge}세인 아주 젊은 피라미드형 나라예요!`;
+            }
+            if (youth >= 30) {
+                return `${name}은(는) 어린이와 청소년 비율(${youth}%)이 높아 앞으로 인구가 꾸준히 성장하는 피라미드 모양을 띠고 있어요.`;
+            }
+            if (senior >= 20) {
+                return `${name}은(는) 65세 이상 어르신 비율이 ${senior}%에 달하는 '초고령사회'로, 중위연령이 ${medianAge}세로 매우 높아요.`;
+            }
+            if (senior >= 14) {
+                return `${name}은(는) 65세 이상 어르신 비율이 ${senior}%인 '고령사회'이며, 어린이 비율(${youth}%)이 점차 줄고 있어요.`;
+            }
+            return `${continent}에 위치한 ${name}은(는) 중위연령이 ${medianAge}세이며, 일하는 연령층(15~64세)이 두꺼운 균형 잡힌 모습을 보여줘요.`;
+        }
+
+        // 최종 197개 국가 객체 배열 생성
+        const COUNTRIES = COMPACT_COUNTRIES.map(row => {
+            const [id, name, enName, flag, continent, popMillion, medianAge, rawYouth, rawSenior, rawMalePct, special] = row;
+            const detail = DETAILED_CURVES[id];
+
+            let rawM, rawF;
+            if (detail) {
+                rawM = detail.m;
+                rawF = detail.f;
+            } else {
+                const synth = synthesizePyramid(rawYouth, rawSenior, medianAge, rawMalePct, special);
+                rawM = synth.male;
+                rawF = synth.female;
+            }
+
+            // 전체 합이 정확히 100.0%가 되도록 정규화
+            const totalSum = rawM.reduce((a, b) => a + b, 0) + rawF.reduce((a, b) => a + b, 0);
+            const male = rawM.map(v => Number(((v / totalSum) * 100).toFixed(2)));
+            const female = rawF.map(v => Number(((v / totalSum) * 100).toFixed(2)));
+
+            const youth = Number((male.slice(0, 3).reduce((a, b) => a + b, 0) + female.slice(0, 3).reduce((a, b) => a + b, 0)).toFixed(1));
+            const senior = Number((male.slice(13).reduce((a, b) => a + b, 0) + female.slice(13).reduce((a, b) => a + b, 0)).toFixed(1));
+            const working = Number((100 - youth - senior).toFixed(1));
+            const maleTotal = Number(male.reduce((a, b) => a + b, 0).toFixed(1));
+            const femaleTotal = Number((100 - maleTotal).toFixed(1));
+
+            let agingStage = { label: "젊은 사회", color: "bg-emerald-100 text-emerald-800 border-emerald-200" };
+            if (senior >= 20) {
+                agingStage = { label: "초고령사회 (20%↑)", color: "bg-rose-100 text-rose-800 border-rose-200" };
+            } else if (senior >= 14) {
+                agingStage = { label: "고령사회 (14%↑)", color: "bg-amber-100 text-amber-800 border-amber-200" };
+            } else if (senior >= 7) {
+                agingStage = { label: "고령화사회 (7%↑)", color: "bg-sky-100 text-sky-800 border-sky-200" };
+            }
+
+            const shape = determineShape(youth, senior, special);
+            const funFact = detail ? detail.fact : buildAutoFunFact(name, continent, youth, senior, medianAge, special);
+
+            return {
+                id, name, enName, flag, continent,
+                popMillion,
+                population: formatPopulationKR(popMillion),
+                medianAge: `${medianAge}세`,
+                medianAgeNum: medianAge,
+                shape,
+                funFact,
+                male,
+                female,
+                stats: { youth, working, senior, maleTotal, femaleTotal },
+                agingStage
+            };
+        });
+
+        /* ==========================================================================
+           3. 앱 상태 관리 (State)
+           ========================================================================== */
+        const state = {
+            selectedContinent: "전체",
+            searchQuery: "",
+            sortBy: "pop_desc",
+            compareMode: false,
+            pickingSlot: 1, // 서랍에서 현재 고르고 있는 슬롯 (1 또는 2)
+            country1Id: "KOR",
+            country2Id: "NGA",
+            // 태블릿 터치 인스펙터용: 카드별로 선택된 연령대 인덱스 (기본값 2 = 10-14세, 초6 또래!)
+            inspectedAgeIdx: { 0: 2, 1: 2, 2: 2 }
+        };
+
+        /* ==========================================================================
+           4. 초기화 및 이벤트 연결
+           ========================================================================== */
+        document.addEventListener("DOMContentLoaded", () => {
+            renderPickerBar();
+            renderCharts();
+
+            // 검색창 이벤트
+            const searchInput = document.getElementById("search-input");
+            searchInput.addEventListener("input", (e) => {
+                state.searchQuery = e.target.value.trim().toLowerCase();
+                document.getElementById("btn-clear-search").classList.toggle("hidden", !state.searchQuery);
+                renderCountryList();
+            });
+
+            // 정렬 변경 이벤트
+            document.getElementById("sort-select").addEventListener("change", (e) => {
+                state.sortBy = e.target.value;
+                renderCountryList();
+            });
+
+            // 비교 모드 토글
+            document.getElementById("btn-toggle-compare").addEventListener("click", () => {
+                state.compareMode = !state.compareMode;
+                if (state.compareMode && state.country1Id === state.country2Id) {
+                    state.country2Id = state.country1Id === "KOR" ? "NGA" : "KOR";
+                }
+                updateCompareHeaderBtn();
+                renderPickerBar();
+                renderCharts();
+            });
+
+            // 모달 열기
+            document.getElementById("btn-open-guide").addEventListener("click", () => openModal("modal-guide"));
+            document.getElementById("btn-open-quiz").addEventListener("click", () => {
+                startQuiz();
+                openModal("modal-quiz");
+            });
+
+            // 모달/서랍 배경 터치 시 닫기
+            document.getElementById("country-drawer-backdrop").addEventListener("click", (e) => {
+                if (e.target.id === "country-drawer-backdrop") closeCountryDrawer();
+            });
+            ["modal-guide", "modal-quiz"].forEach(id => {
+                document.getElementById(id).addEventListener("click", (e) => {
+                    if (e.target.id === id) closeModal(id);
+                });
+            });
+        });
+
+        function getCountryById(id) {
+            return COUNTRIES.find(c => c.id === id) || COUNTRIES[0];
+        }
+
+        function updateCompareHeaderBtn() {
+            const btn = document.getElementById("btn-toggle-compare");
+            const text = document.getElementById("compare-btn-text");
+            if (state.compareMode) {
+                btn.className = "min-h-[42px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white active:scale-95 transition shadow-xs flex items-center gap-1.5 cursor-pointer";
+                text.textContent = "한 나라 보기";
+            } else {
+                btn.className = "min-h-[42px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 active:scale-95 transition flex items-center gap-1.5 cursor-pointer";
+                text.textContent = "두 나라 비교";
+            }
+        }
+
+        /* ==========================================================================
+           5. 상단 나라 선택 바 & 196개국 서랍(Drawer) 제어
+           ========================================================================== */
+        function renderPickerBar() {
+            const container = document.getElementById("picker-bar-slots");
+            const c1 = getCountryById(state.country1Id);
+            const c2 = getCountryById(state.country2Id);
+
+            if (!state.compareMode) {
+                container.innerHTML = `
+                    <button type="button" onclick="openCountryDrawer(1)" class="flex-1 sm:flex-none sm:min-w-[260px] min-w-0 overflow-hidden min-h-[46px] px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 text-left flex items-center justify-between gap-2 active:scale-[0.99] transition cursor-pointer">
+                        <div class="flex items-center gap-2 flex-1 min-w-0">
+                            <span class="text-2xl leading-none shrink-0">${c1.flag}</span>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[10px] font-bold text-indigo-600 leading-tight truncate">선택된 나라 (터치해서 변경)</div>
+                                <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug truncate">${c1.name}</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold bg-indigo-600 text-white px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap">나라 변경 ▼</span>
+                    </button>
+                `;
+            } else {
+                container.innerHTML = `
+                    <button type="button" onclick="openCountryDrawer(1)" class="flex-1 min-w-0 overflow-hidden min-h-[44px] px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 text-left flex items-center justify-between gap-1.5 active:scale-[0.99] transition cursor-pointer">
+                        <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                            <span class="text-xs font-extrabold bg-indigo-600 text-white px-1.5 py-0.5 rounded-md shrink-0">1</span>
+                            <span class="text-xl leading-none shrink-0">${c1.flag}</span>
+                            <span class="text-sm font-extrabold text-slate-900 truncate">${c1.name}</span>
+                        </div>
+                        <span class="text-xs text-indigo-600 font-bold shrink-0">▼</span>
+                    </button>
+                    <span class="text-xs font-black text-slate-400 shrink-0">VS</span>
+                    <button type="button" onclick="openCountryDrawer(2)" class="flex-1 min-w-0 overflow-hidden min-h-[44px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-left flex items-center justify-between gap-1.5 active:scale-[0.99] transition cursor-pointer">
+                        <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                            <span class="text-xs font-extrabold bg-rose-500 text-white px-1.5 py-0.5 rounded-md shrink-0">2</span>
+                            <span class="text-xl leading-none shrink-0">${c2.flag}</span>
+                            <span class="text-sm font-extrabold text-slate-900 truncate">${c2.name}</span>
+                        </div>
+                        <span class="text-xs text-rose-600 font-bold shrink-0">▼</span>
+                    </button>
+                `;
+            }
+        }
+
+        function openCountryDrawer(slot) {
+            state.pickingSlot = slot;
+            const titleEl = document.getElementById("drawer-title");
+            if (state.compareMode) {
+                titleEl.innerHTML = slot === 1
+                    ? `<span class="text-xs bg-indigo-600 text-white px-2 py-0.5 rounded-md">1번 나라</span> 선택하기`
+                    : `<span class="text-xs bg-rose-500 text-white px-2 py-0.5 rounded-md">2번 나라</span> 선택하기`;
+            } else {
+                titleEl.innerHTML = `<span>🗺️</span> 전 세계 나라 선택하기`;
+            }
+
+            renderContinentFilters();
+            renderCountryList();
+            document.getElementById("country-drawer-backdrop").classList.remove("hidden");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeCountryDrawer() {
+            document.getElementById("country-drawer-backdrop").classList.add("hidden");
+            document.body.style.overflow = "";
+        }
+
+        function clearSearch() {
+            state.searchQuery = "";
+            document.getElementById("search-input").value = "";
+            document.getElementById("btn-clear-search").classList.add("hidden");
+            renderCountryList();
+        }
+
+        function renderContinentFilters() {
+            const container = document.getElementById("continent-filters");
+            container.innerHTML = CONTINENTS.map(cont => {
+                const isActive = state.selectedContinent === cont;
+                const count = cont === "전체"
+                    ? COUNTRIES.length
+                    : COUNTRIES.filter(c => c.continent === cont).length;
+                const cls = isActive
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200";
+                return `
+                    <button type="button" onclick="selectContinent('${cont}')" class="shrink-0 whitespace-nowrap min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${cls}">
+                        ${cont} <span class="opacity-75 font-medium">${count}</span>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function selectContinent(cont) {
+            state.selectedContinent = cont;
+            renderContinentFilters();
+            renderCountryList();
+        }
+
+        function renderCountryList() {
+            const container = document.getElementById("country-list");
+            let list = COUNTRIES.filter(c => {
+                const matchCont = state.selectedContinent === "전체" || c.continent === state.selectedContinent;
+                const matchQuery = !state.searchQuery ||
+                    c.name.toLowerCase().includes(state.searchQuery) ||
+                    c.enName.toLowerCase().includes(state.searchQuery) ||
+                    c.continent.includes(state.searchQuery);
+                return matchCont && matchQuery;
+            });
+
+            // 정렬 적용
+            if (state.sortBy === "pop_desc") {
+                list.sort((a, b) => b.popMillion - a.popMillion);
+            } else if (state.sortBy === "name_asc") {
+                list.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+            } else if (state.sortBy === "young_desc") {
+                list.sort((a, b) => b.stats.youth - a.stats.youth);
+            } else if (state.sortBy === "old_desc") {
+                list.sort((a, b) => b.stats.senior - a.stats.senior);
+            }
+
+            document.getElementById("drawer-result-count").textContent = `검색 결과: ${list.length}개`;
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-sm text-slate-400">
+                        "${state.searchQuery}"에 맞는 나라를 찾지 못했어요 😢
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = list.map(c => {
+                const isSel1 = c.id === state.country1Id;
+                const isSel2 = state.compareMode && c.id === state.country2Id;
+                let borderCls = "bg-white border-slate-200 hover:border-indigo-300";
+                let badge = "";
+
+                if (isSel1 && isSel2) {
+                    borderCls = "bg-indigo-50 border-indigo-400";
+                    badge = `<span class="shrink-0 whitespace-nowrap text-[10px] font-extrabold bg-indigo-600 text-white px-1.5 py-0.5 rounded-md">1·2</span>`;
+                } else if (isSel1) {
+                    borderCls = "bg-indigo-50 border-indigo-400";
+                    badge = state.compareMode
+                        ? `<span class="shrink-0 whitespace-nowrap text-[10px] font-extrabold bg-indigo-600 text-white px-1.5 py-0.5 rounded-md">1번</span>`
+                        : `<span class="shrink-0 whitespace-nowrap text-[10px] font-extrabold bg-indigo-600 text-white px-1.5 py-0.5 rounded-md">선택됨</span>`;
+                } else if (isSel2) {
+                    borderCls = "bg-rose-50 border-rose-400";
+                    badge = `<span class="shrink-0 whitespace-nowrap text-[10px] font-extrabold bg-rose-500 text-white px-1.5 py-0.5 rounded-md">2번</span>`;
+                }
+
+                return `
+                    <button type="button" onclick="pickCountry('${c.id}')"
+                        class="w-full min-w-0 overflow-hidden px-3.5 py-3 rounded-2xl border text-left flex flex-col gap-2 active:scale-[0.99] transition cursor-pointer ${borderCls}">
+                        <!-- 1행: 국기 + 나라 이름 + 선택 뱃지 + 대륙 -->
+                        <div class="flex items-center justify-between gap-2 w-full min-w-0">
+                            <div class="flex items-center gap-2 flex-1 min-w-0">
+                                <span class="text-2xl leading-none shrink-0">${c.flag}</span>
+                                <span class="text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug truncate">${c.name}</span>
+                                ${badge}
+                            </div>
+                            <span class="text-[11px] font-semibold text-slate-400 shrink-0 whitespace-nowrap">${c.continent}</span>
+                        </div>
+                        <!-- 2행: 총인구·중위연령 + 유소년/어르신 비율 뱃지 -->
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 w-full text-[11px] leading-normal">
+                            <span class="text-slate-600 font-medium">${c.population} · 중위 ${c.medianAge}</span>
+                            <div class="flex items-center gap-1.5 shrink-0 font-bold">
+                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 whitespace-nowrap">유소년 ${c.stats.youth}%</span>
+                                <span class="px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 whitespace-nowrap">어르신 ${c.stats.senior}%</span>
+                            </div>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function pickCountry(id) {
+            if (!state.compareMode || state.pickingSlot === 1) {
+                state.country1Id = id;
+            } else {
+                state.country2Id = id;
+            }
+            closeCountryDrawer();
+            renderPickerBar();
+            renderCharts();
+        }
+
+        function quickCompare(id1, id2) {
+            state.compareMode = true;
+            state.country1Id = id1;
+            state.country2Id = id2;
+            updateCompareHeaderBtn();
+            renderPickerBar();
+            renderCharts();
+        }
+
+        /* ==========================================================================
+           6. 인구 피라미드 차트 & 태블릿 터치 인스펙터 렌더링
+           ========================================================================== */
+        function renderCharts() {
+            const wrapper = document.getElementById("charts-wrapper");
+            const c1 = getCountryById(state.country1Id);
+            const c2 = getCountryById(state.country2Id);
+
+            if (state.compareMode) {
+                // 태블릿 가로 화면(md:768px 이상)부터 두 나라를 나란히 2열로 표시!
+                wrapper.className = "grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5";
+                const maxVal = Math.max(...c1.male, ...c1.female, ...c2.male, ...c2.female);
+                const axisMax = Math.max(6, Math.ceil(maxVal / 2) * 2);
+                wrapper.innerHTML = buildCountryCardHTML(c1, axisMax, 1) + buildCountryCardHTML(c2, axisMax, 2);
+            } else {
+                wrapper.className = "grid grid-cols-1 max-w-4xl w-full mx-auto gap-5";
+                const maxVal = Math.max(...c1.male, ...c1.female);
+                const axisMax = Math.max(6, Math.ceil(maxVal / 2) * 2);
+                wrapper.innerHTML = buildCountryCardHTML(c1, axisMax, 0);
+            }
+        }
+
+        // 막대 터치/호버 시 해당 카드의 고정 상세 정보 바(Inspector) 업데이트
+        function inspectAge(slotKey, ageIdx, countryId) {
+            state.inspectedAgeIdx[slotKey] = ageIdx;
+            const country = getCountryById(countryId);
+            const inspector = document.getElementById(`inspector-${slotKey}`);
+            if (!inspector) return;
+
+            const ageLabel = AGE_GROUPS[ageIdx];
+            const mVal = country.male[ageIdx];
+            const fVal = country.female[ageIdx];
+            const sum = (mVal + fVal).toFixed(2);
+            const isSixthGrade = ageIdx === 2;
+
+            inspector.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-xs">${ageLabel}</span>
+                        ${isSixthGrade ? `<span class="text-[11px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-md font-extrabold">★ 초6 또래!</span>` : ""}
+                    </div>
+                    <div class="flex items-center gap-2.5 sm:gap-3 font-bold">
+                        <span class="text-blue-600">🔵 남 ${mVal.toFixed(2)}%</span>
+                        <span class="text-rose-600">🔴 여 ${fVal.toFixed(2)}%</span>
+                        <span class="text-slate-800 bg-white px-2 py-0.5 rounded-lg border border-slate-200">합계 ${sum}%</span>
+                    </div>
+                </div>
+            `;
+
+            // 해당 카드 내 행 하이라이트 갱신
+            const cardEl = document.getElementById(`card-slot-${slotKey}`);
+            if (cardEl) {
+                cardEl.querySelectorAll(".pyramid-row").forEach(row => {
+                    const idx = Number(row.dataset.ageIdx);
+                    if (idx === ageIdx) {
+                        row.classList.add("bg-indigo-100/80", "ring-1", "ring-indigo-300");
+                        row.classList.remove("bg-amber-50/70");
+                    } else {
+                        row.classList.remove("bg-indigo-100/80", "ring-1", "ring-indigo-300");
+                        if (idx === 2) row.classList.add("bg-amber-50/70");
+                    }
+                });
+            }
+        }
+
+        function buildCountryCardHTML(country, axisMax, slotKey) {
+            const activeIdx = state.inspectedAgeIdx[slotKey] ?? 2;
+            const slotBadge = slotKey === 1
+                ? `<span class="text-[11px] font-extrabold bg-indigo-600 text-white px-2 py-0.5 rounded-md">1번</span>`
+                : slotKey === 2
+                    ? `<span class="text-[11px] font-extrabold bg-rose-500 text-white px-2 py-0.5 rounded-md">2번</span>`
+                    : "";
+
+            // 85세+ (위) ~ 0-4세 (아래)
+            let rowsHTML = "";
+            for (let i = AGE_GROUPS.length - 1; i >= 0; i--) {
+                const ageLabel = AGE_GROUPS[i];
+                const mVal = country.male[i];
+                const fVal = country.female[i];
+                const mWidth = Math.min(100, (mVal / axisMax) * 100);
+                const fWidth = Math.min(100, (fVal / axisMax) * 100);
+                const isActive = i === activeIdx;
+                const isSixthGrade = i === 2;
+
+                let dividerClass = "";
+                if (i === 13) dividerClass = "border-b border-dashed border-rose-300 pb-0.5 mb-0.5";
+                if (i === 3) dividerClass = "border-b border-dashed border-emerald-300 pb-0.5 mb-0.5";
+
+                const activeCls = isActive
+                    ? "bg-indigo-100/80 ring-1 ring-indigo-300"
+                    : isSixthGrade
+                        ? "bg-amber-50/70"
+                        : "hover:bg-slate-100";
+
+                rowsHTML += `
+                    <div class="pyramid-row flex items-center gap-1.5 py-[3px] px-1 rounded-lg transition cursor-pointer ${dividerClass} ${activeCls}"
+                         data-age-idx="${i}"
+                         onclick="inspectAge(${slotKey}, ${i}, '${country.id}')"
+                         onmouseenter="inspectAge(${slotKey}, ${i}, '${country.id}')">
+                        <!-- 왼쪽: 남성 막대 -->
+                        <div class="flex-1 flex items-center justify-end h-4 sm:h-[19px]">
+                            <div class="h-full bg-gradient-to-l from-blue-500 to-blue-400 rounded-l-md bar-transition"
+                                 style="width: ${mWidth}%"></div>
+                        </div>
+
+                        <!-- 가운데: 연령 라벨 -->
+                        <div class="w-12 sm:w-14 text-center text-[10px] sm:text-[11px] font-bold shrink-0 leading-none ${isSixthGrade ? 'text-amber-800' : 'text-slate-600'}">
+                            ${ageLabel}
+                            ${isSixthGrade ? `<span class="block text-[8px] font-black text-amber-600 mt-[1px]">★초6</span>` : ""}
+                        </div>
+
+                        <!-- 오른쪽: 여성 막대 -->
+                        <div class="flex-1 flex items-center justify-start h-4 sm:h-[19px]">
+                            <div class="h-full bg-gradient-to-r from-rose-500 to-rose-400 rounded-r-md bar-transition"
+                                 style="width: ${fWidth}%"></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 초기 인스펙터 내용
+            const initM = country.male[activeIdx];
+            const initF = country.female[activeIdx];
+            const initSum = (initM + initF).toFixed(2);
+
+            return `
+                <article id="card-slot-${slotKey}" class="bg-white rounded-3xl border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col gap-3.5">
+                    <!-- 카드 헤더 -->
+                    <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-3xl sm:text-4xl leading-none">${country.flag}</span>
+                            <div>
+                                <div class="flex items-center flex-wrap gap-1.5">
+                                    ${slotBadge}
+                                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">${country.name}</h2>
+                                    <span class="text-[11px] text-slate-400 font-medium">${country.continent}</span>
+                                </div>
+                                <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                    <span>인구 <strong class="text-slate-700">${country.population}</strong></span>
+                                    <span>·</span>
+                                    <span>중위연령 <strong class="text-slate-700">${country.medianAge}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                ${country.shape}
+                            </span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${country.agingStage.color}">
+                                ${country.agingStage.label}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 태블릿 터치 전용 고정 상세 정보 바 (Inspector) -->
+                    <div id="inspector-${slotKey}" class="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl px-3.5 py-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                            <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-xs">${AGE_GROUPS[activeIdx]}</span>
+                                ${activeIdx === 2 ? `<span class="text-[11px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-md font-extrabold">★ 초6 또래!</span>` : ""}
+                            </div>
+                            <div class="flex items-center gap-2.5 sm:gap-3 font-bold">
+                                <span class="text-blue-600">🔵 남 ${initM.toFixed(2)}%</span>
+                                <span class="text-rose-600">🔴 여 ${initF.toFixed(2)}%</span>
+                                <span class="text-slate-800 bg-white px-2 py-0.5 rounded-lg border border-slate-200">합계 ${initSum}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 성별 범례 -->
+                    <div class="flex items-center justify-between text-xs font-bold px-1">
+                        <div class="flex items-center gap-1.5 text-blue-600">
+                            <span class="w-3 h-3 rounded-xs bg-blue-500 inline-block"></span>
+                            남성 (${country.stats.maleTotal}%)
+                        </div>
+                        <div class="text-[10px] font-medium text-slate-400">막대를 터치해 비율 확인</div>
+                        <div class="flex items-center gap-1.5 text-rose-600">
+                            여성 (${country.stats.femaleTotal}%)
+                            <span class="w-3 h-3 rounded-xs bg-rose-500 inline-block"></span>
+                        </div>
+                    </div>
+
+                    <!-- 피라미드 본체 -->
+                    <div class="bg-slate-50/70 rounded-2xl p-2.5 sm:p-3 border border-slate-100">
+                        <div class="flex justify-end gap-3 text-[10px] text-slate-400 mb-1">
+                            <span class="flex items-center gap-1"><span class="w-3 border-b border-dashed border-rose-400 inline-block"></span> 65세</span>
+                            <span class="flex items-center gap-1"><span class="w-3 border-b border-dashed border-emerald-400 inline-block"></span> 15세</span>
+                        </div>
+                        <div class="flex flex-col">
+                            ${rowsHTML}
+                        </div>
+                        <!-- 하단 X축 눈금 -->
+                        <div class="mt-2 pt-1.5 border-t border-slate-200 flex items-center text-[10px] font-bold text-slate-400 px-1">
+                            <div class="flex-1 flex justify-between pr-1">
+                                <span>${axisMax}%</span>
+                                <span>${axisMax / 2}%</span>
+                                <span>0%</span>
+                            </div>
+                            <div class="w-12 sm:w-14 text-center text-slate-500">연령</div>
+                            <div class="flex-1 flex justify-between pl-1">
+                                <span>0%</span>
+                                <span>${axisMax / 2}%</span>
+                                <span>${axisMax}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3단계 연령별 요약 카드 -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-2.5 text-center">
+                            <div class="text-[10px] sm:text-[11px] font-bold text-emerald-700">유소년 (0~14세)</div>
+                            <div class="text-base sm:text-xl font-black text-emerald-900 mt-0.5">${country.stats.youth}%</div>
+                        </div>
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-2.5 text-center">
+                            <div class="text-[10px] sm:text-[11px] font-bold text-indigo-700">생산가능 (15~64세)</div>
+                            <div class="text-base sm:text-xl font-black text-indigo-900 mt-0.5">${country.stats.working}%</div>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-100 rounded-2xl p-2.5 text-center">
+                            <div class="text-[10px] sm:text-[11px] font-bold text-rose-700">노년층 (65세+)</div>
+                            <div class="text-base sm:text-xl font-black text-rose-900 mt-0.5">${country.stats.senior}%</div>
+                        </div>
+                    </div>
+
+                    <!-- 탐험 노트 -->
+                    <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3 text-xs sm:text-sm text-amber-950 flex items-start gap-2">
+                        <span class="text-base leading-none mt-0.5 shrink-0">💡</span>
+                        <div>
+                            <span class="font-extrabold">탐험 노트: </span>
+                            <span>${country.funFact}</span>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        /* ==========================================================================
+           7. 모달 및 미니 퀴즈 기능
+           ========================================================================== */
+        function openModal(id) {
+            document.getElementById(id).classList.remove("hidden");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add("hidden");
+            document.body.style.overflow = "";
+        }
+
+        const QUIZ_QUESTIONS = [
+            {
+                q: "어린이(0~14세)가 매우 많아서 아래쪽이 넓고 위쪽이 좁은 '피라미드형'을 보이는 나라는 어디일까요?",
+                options: ["🇯🇵 일본", "🇰🇷 대한민국", "🇳🇬 나이지리아", "🇮🇹 이탈리아"],
+                answer: 2,
+                explain: "나이지리아는 평균 나이가 약 18세로, 어린이와 청소년 비율이 매우 높아 전형적인 피라미드 모양을 보여요!"
+            },
+            {
+                q: "전체 인구 중에서 65세 이상 어르신 비율이 20% 이상인 사회를 무엇이라고 부를까요?",
+                options: ["젊은 사회", "고령화사회", "고령사회", "초고령사회"],
+                answer: 3,
+                explain: "7% 이상은 고령화사회, 14% 이상은 고령사회, 20% 이상은 초고령사회라고 해요. 대한민국도 2025년에 초고령사회에 들어섰어요."
+            },
+            {
+                q: "카타르나 아랍에미리트처럼 25~49세 '남성' 쪽 막대만 유난히 길게 튀어나온 까닭은 무엇일까요?",
+                options: ["남자 아기가 훨씬 많이 태어나서", "외국에서 일하러 온 남성 근로자가 많아서", "할아버지가 많아서", "기후가 추워서"],
+                answer: 1,
+                explain: "건설·에너지 산업 등에 일하러 온 외국인 남성 근로자가 많기 때문에 피라미드가 비대칭 모양으로 나타나요!"
+            }
+        ];
+
+        let quizIdx = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        function startQuiz() {
+            quizIdx = 0;
+            quizScore = 0;
+            quizAnswered = false;
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const body = document.getElementById("quiz-body");
+            if (quizIdx >= QUIZ_QUESTIONS.length) {
+                body.innerHTML = `
+                    <div class="text-center py-4 space-y-3">
+                        <div class="text-5xl">${quizScore === QUIZ_QUESTIONS.length ? "🏆" : "👏"}</div>
+                        <h3 class="text-xl font-extrabold text-slate-900">퀴즈 완료!</h3>
+                        <p class="text-sm text-slate-600">총 ${QUIZ_QUESTIONS.length}문제 중 <strong class="text-indigo-600 text-lg">${quizScore}문제</strong>를 맞혔어요!</p>
+                        <div class="pt-2 flex justify-center gap-2">
+                            <button onclick="startQuiz()" class="min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm transition cursor-pointer">다시 풀기</button>
+                            <button onclick="closeModal('modal-quiz')" class="min-h-[44px] px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition cursor-pointer">닫기</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const item = QUIZ_QUESTIONS[quizIdx];
+            quizAnswered = false;
+
+            body.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between text-xs font-bold text-indigo-600">
+                        <span>문제 ${quizIdx + 1} / ${QUIZ_QUESTIONS.length}</span>
+                        <span>현재 점수: ${quizScore}점</span>
+                    </div>
+                    <p class="text-base font-bold text-slate-900 leading-snug">${item.q}</p>
+                    <div class="grid grid-cols-1 gap-2" id="quiz-options">
+                        ${item.options.map((opt, idx) => `
+                            <button onclick="checkQuizAnswer(${idx})"
+                                class="quiz-opt-btn min-h-[48px] text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 text-sm font-semibold text-slate-700 active:scale-[0.99] transition cursor-pointer">
+                                ${idx + 1}. ${opt}
+                            </button>
+                        `).join("")}
+                    </div>
+                    <div id="quiz-feedback" class="hidden rounded-2xl p-3.5 text-xs sm:text-sm"></div>
+                </div>
+            `;
+        }
+
+        function checkQuizAnswer(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const item = QUIZ_QUESTIONS[quizIdx];
+            const buttons = document.querySelectorAll(".quiz-opt-btn");
+            const feedback = document.getElementById("quiz-feedback");
+            const isCorrect = selectedIdx === item.answer;
+
+            if (isCorrect) quizScore++;
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove("hover:border-indigo-400", "hover:bg-indigo-50", "cursor-pointer");
+                if (idx === item.answer) {
+                    btn.classList.add("bg-emerald-50", "border-emerald-500", "text-emerald-900", "font-bold");
+                } else if (idx === selectedIdx) {
+                    btn.classList.add("bg-rose-50", "border-rose-400", "text-rose-800");
+                } else {
+                    btn.classList.add("opacity-50");
+                }
+            });
+
+            feedback.classList.remove("hidden");
+            feedback.className = isCorrect
+                ? "rounded-2xl p-3.5 text-xs sm:text-sm bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-2"
+                : "rounded-2xl p-3.5 text-xs sm:text-sm bg-rose-50 border border-rose-200 text-rose-900 space-y-2";
+
+            feedback.innerHTML = `
+                <div class="font-extrabold">${isCorrect ? "🎉 정답이에요!" : "💡 아쉬워요! 정답을 확인해 볼까요?"}</div>
+                <div>${item.explain}</div>
+                <div class="pt-1 flex justify-end">
+                    <button onclick="nextQuiz()" class="min-h-[42px] px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer">
+                        ${quizIdx + 1 < QUIZ_QUESTIONS.length ? "다음 문제 →" : "결과 보기 →"}
+                    </button>
+                </div>
+            `;
+        }
+
+        function nextQuiz() {
+            quizIdx++;
+            renderQuizQuestion();
+        }
+    </script>
+</body>
+</html>
